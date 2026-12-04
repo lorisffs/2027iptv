@@ -1,0 +1,24 @@
+name: update-iptv
+on:
+  schedule:
+    - cron: '0 22 * * *'   # 每天 UTC 22:00 = 北京时间 06:00
+  workflow_dispatch:        # 允许手动触发
+permissions:
+  contents: write
+jobs:
+  update:
+    # 默认用 GitHub 云端机器。想在你自己的河北电信网络里测试，见 README 的“自托管”：
+    # 把下一行改成 runs-on: self-hosted
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: python3 update.py
+      - name: Commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add candidates.m3u live.m3u
+          git diff --cached --quiet || git commit -m "update $(date -u +%F)"
+          git push
